@@ -243,7 +243,21 @@ async function iniciar() {
         }
       }
 
-      // --- PLAY2 (VIDEO) ARREGLADO ---
+    // --- SOLO ADMINS ---
+if (comando === 'solo-admin') {
+  await sock.groupSettingUpdate(from, 'announcement')
+  await sock.sendMessage(from, { text: '🔒 Solo admins pueden hablar ahora.' }, { quoted: m })
+}
+if (comando === 'todos-hablan') {
+  await sock.groupSettingUpdate(from, 'not_announcement')
+  await sock.sendMessage(from, { text: '🔓 Ya todos pueden hablar.' }, { quoted: m })
+}
+if (comando === 'kick') {
+  let target = m.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0]
+  if (!target) return sock.sendMessage(from, { text: 'Menciona a quien quieres sacar. Ej: .kick @alguien' }, { quoted: m })
+  await sock.groupParticipantsUpdate(from, [target], 'remove')
+  await sock.sendMessage(from, { text: 'Sacado ✅' }, { quoted: m })
+}  // --- PLAY2 (VIDEO) ARREGLADO ---
       if (comando === 'play2' || comando === 'ytmp4') {
         const query = args.join(' ')
         if (!query) return sock.sendMessage(from, { text: '❌ Escribe el nombre del video.' })
