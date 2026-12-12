@@ -12,22 +12,29 @@ async function start() {
   const sock = makeWASocket({ auth: state, logger: { level: 'silent' }, printQRInTerminal: false })
   sock.ev.on('creds.update', saveCreds)
 
-  // PEDIR CODIGO DE VINCULACION
+  // PEDIR CODIGO CON ESPERA - ESTE ES EL ARREGLO
   if (!state.creds.registered) {
-    try {
-      const code = await sock.requestPairingCode(NUMERO)
-      console.log('=== TU CODIGO DE VINCULACION ES: ' + code + ' ===')
-      console.log('Ponlo en WhatsApp > Dispositivos vinculados > Vincular con numero')
-    } catch(e) {
-      console.log('Error pidiendo codigo: ' + e.message)
-    }
+    setTimeout(async () => {
+      try {
+        const code = await sock.requestPairingCode(NUMERO)
+        console.log('=== TU CODIGO ES: ' + code + ' ===')
+      } catch(e) {
+        console.log('Reintentando codigo... ' + e.message)
+        setTimeout(async () => {
+          try {
+            const code2 = await sock.requestPairingCode(NUMERO)
+            console.log('=== TU CODIGO ES: ' + code2 + ' ===')
+          } catch(e2) { console.log('No se pudo: ' + e2.message) }
+        }, 5000)
+      }
+    }, 3000)
   }
 
   sock.ev.on('connection.update', (u) => {
     const { connection, lastDisconnect } = u
     if (connection === 'close') {
       let reason = lastDisconnect?.error?.output?.statusCode
-      if (reason !== DisconnectReason.loggedOut) start()
+      if (reason !== DisconnectReason.loggedOut) setTimeout(start, 3000)
     }
     if (connection === 'open') console.log('✅ Vinculado')
   })
