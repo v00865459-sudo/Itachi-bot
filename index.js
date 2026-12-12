@@ -1,7 +1,6 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, downloadContentFromMessage } = require('@whiskeysockets/baileys')
 const http = require('http')
 const fs = require('fs')
-const pino = require('pino')
 
 const OWNER = 'Pérez 👹'
 const CREADOR = 'Pérez 👹'
@@ -10,7 +9,7 @@ http.createServer((req,res)=>res.end('Bot Activo')).listen(process.env.PORT || 1
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('./session')
-  const sock = makeWASocket({ auth: state, logger: pino({ level: 'silent' }), printQRInTerminal: true })
+  const sock = makeWASocket({ auth: state, logger: { level: 'silent' }, printQRInTerminal: true })
   sock.ev.on('creds.update', saveCreds)
   sock.ev.on('connection.update', (u) => {
     const { connection, lastDisconnect } = u
@@ -38,12 +37,10 @@ async function start() {
         isAdmin = part?.admin === 'admin' || part?.admin === 'superadmin'
       } catch {}
     }
-    // Si no es grupo, tú eres admin
     if (!isGroup) isAdmin = true
 
-    // ===== PACK NUEVO =====
     if (comando === 'menu') {
-      let txt = `*🤖 MENU ITACHI BOT*\n\n👹 *Owner:* Pérez 👹\n👹 *Dueño:* Pérez 👹\n👑 *Creador:* Pérez 👹\n\n• .menu\n• .owner\n• .setfoto (responde a una foto)\n• .solo-admin\n• .todos-hablan\n• .kick @alguien\n• .antilink on / off\n• .s (responde a foto)\n• .play2 nombre`
+      let txt = `*🤖 MENU ITACHI BOT*\n\n👹 *Owner:* Pérez 👹\n👹 *Dueño:* Pérez 👹\n👑 *Creador:* Pérez 👹\n\n• .menu\n• .owner\n• .setfoto (responde a una foto)\n• .solo-admin\n• .todos-hablan\n• .kick @alguien\n• .antilink on / off\n• .s\n• .play2 nombre`
       if (fs.existsSync('./menu.jpg')) {
         await sock.sendMessage(from, { image: fs.readFileSync('./menu.jpg'), caption: txt }, { quoted: m })
       } else {
@@ -73,4 +70,39 @@ async function start() {
     if (comando === 'solo-admin') {
       if (!isAdmin) return sock.sendMessage(from, { text: 'Solo admins.' }, { quoted: m })
       await sock.groupSettingUpdate(from, 'announcement')
-      await sock.sendMessage(from, { text
+      await sock.sendMessage(from, { text: '🔒 Solo admins pueden hablar.' }, { quoted: m })
+    }
+
+    if (comando === 'todos-hablan') {
+      if (!isAdmin) return sock.sendMessage(from, { text: 'Solo admins.' }, { quoted: m })
+      await sock.groupSettingUpdate(from, 'not_announcement')
+      await sock.sendMessage(from, { text: '🔓 Ya todos pueden hablar.' }, { quoted: m })
+    }
+
+    if (comando === 'kick') {
+      if (!isAdmin) return sock.sendMessage(from, { text: 'Solo admins.' }, { quoted: m })
+      let mention = m.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0]
+      if (!mention) return sock.sendMessage(from, { text: 'Menciona a quien quieres sacar. Ej: .kick @alguien' }, { quoted: m })
+      await sock.groupParticipantsUpdate(from, [mention], 'remove')
+      await sock.sendMessage(from, { text: 'Sacado ✅' }, { quoted: m })
+    }
+
+    if (comando === 'antilink') {
+      if (!isAdmin) return sock.sendMessage(from, { text: 'Solo admins.' }, { quoted: m })
+      let arg = parts[1]
+      global.antilink = arg === 'on'
+      await sock.sendMessage(from, { text: arg === 'on' ? 'Antilink prendido ✅' : 'Antilink apagado ❌' }, { quoted: m })
+    }
+
+    if (comando === 's' || comando === 'sticker') {
+      await sock.sendMessage(from, { text: 'Responde a una foto con .s para sticker (próximamente)' }, { quoted: m })
+    }
+
+    if (comando === 'play2') {
+      let q = body.slice(6).trim()
+      if (!q) return sock.sendMessage(from, { text: 'Escribe .play2 + nombre. Ej: .play2 Karol G' }, { quoted: m })
+      await sock.sendMessage(from, { text: `Buscando: ${q}... 🎵` }, { quoted: m })
+    }
+  })
+}
+start()
