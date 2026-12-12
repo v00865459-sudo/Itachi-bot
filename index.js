@@ -257,7 +257,22 @@ if (comando === 'kick') {
   if (!target) return sock.sendMessage(from, { text: 'Menciona a quien quieres sacar. Ej: .kick @alguien' }, { quoted: m })
   await sock.groupParticipantsUpdate(from, [target], 'remove')
   await sock.sendMessage(from, { text: 'Sacado ✅' }, { quoted: m })
-}  // --- PLAY2 (VIDEO) ARREGLADO ---
+} // --- SETFOTO MENU ---
+if (comando === 'setfoto') {
+  let q = m.message?.extendedTextMessage?.contextInfo?.quotedMessage
+  let img = q?.imageMessage
+  if (!img) return sock.sendMessage(from, { text: 'Responde a una foto con .setfoto para ponerla de menú 📸' }, { quoted: m })
+  try {
+    let buffer = await downloadContentFromMessage(img, 'image')
+    let chunks = []
+    for await (let c of buffer) chunks.push(c)
+    let final = Buffer.concat(chunks)
+    require('fs').writeFileSync('./menu.jpg', final)
+    await sock.sendMessage(from, { text: '✅ Foto del menú cambiada. Manda .menu para verla.' }, { quoted: m })
+  } catch(e) {
+    await sock.sendMessage(from, { text: 'No pude guardar la foto, intenta de nuevo.' }, { quoted: m })
+  }
+} // --- PLAY2 (VIDEO) ARREGLADO ---
       if (comando === 'play2' || comando === 'ytmp4') {
         const query = args.join(' ')
         if (!query) return sock.sendMessage(from, { text: '❌ Escribe el nombre del video.' })
